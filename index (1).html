@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Would the Tories deport you?</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Quick checker for a proposed UK immigration amendment." />
+  <style>
+    :root{
+      --bg:#ffffff; --panel:#ffffff; --ink:#111827; --sub:#374151; --muted:#6b7280;
+      --accent:#ef4444; --ok:#16a34a; --link:#1d4ed8; --border:#e5e7eb; --chip:#f3f4f6; --chip-border:#e5e7eb;
+      --warn:#f59e0b; --brand:#dc2626;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:18px/1.5 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial}
+    a{color:var(--link)}
+    header,main,footer{max-width:980px;margin:0 auto;padding:0 20px}
+    header{padding-top:28px}
+    h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:6px 0 8px}
+    h2{font-size:clamp(22px,3.5vw,28px);margin:0 0 6px}
+    p.lede{color:var(--sub);max-width:68ch;margin:0 0 12px;font-size:20px}
+    .card{
+      background:var(--panel); border:1px solid var(--border); border-radius:18px; padding:20px; margin:16px 0;
+      box-shadow:0 8px 20px rgba(0,0,0,.04)
+    }
+    .full{min-height:56vh;display:flex;flex-direction:column;justify-content:center}
+    .center{text-align:center}
+    .btn{background:#111827;color:#fff;border:1px solid #111827;border-radius:12px;padding:14px 18px;cursor:pointer;font-weight:700;font-size:18px}
+    .btn.primary{background:#1f2937;border-color:#1f2937}
+    .btn.ghost{background:#fff;border-color:#cbd5e1;color:#1f2937}
+    .btn:disabled{opacity:.6;cursor:not-allowed}
+    .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+    .chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+    .chip{background:var(--chip);border:1px solid var(--chip-border);color:var(--ink);padding:10px 14px;border-radius:999px;cursor:pointer;font-weight:600}
+    .chip[aria-pressed="true"]{background:#e5e7eb;border-color:#d1d5db}
+    .grid{display:grid;gap:12px}
+    @media(min-width:860px){ .grid.cols-2{grid-template-columns:1fr 1fr} }
+    input[type="number"],input[type="text"],select{
+      width:100%;max-width:420px;background:#fff;color:var(--ink);border:2px solid var(--border);
+      border-radius:12px;padding:14px 16px;font-size:18px
+    }
+    input[type="checkbox"]{transform:scale(1.2);margin-right:8px}
+    .muted{color:var(--muted)}
+    .scenario{
+      display:flex;gap:12px;align-items:center;justify-content:space-between;
+      border:1px solid var(--border);background:#fafafa;padding:12px 14px;border-radius:12px
+    }
+    .scenario .title{font-weight:700}
+    .scenario .note{color:var(--muted);font-size:14px}
+    .hr{height:1px;background:linear-gradient(90deg,transparent,#e5e7eb,transparent);margin:16px 0}
+    .pill{display:inline-block;border:1px dashed var(--chip-border);border-radius:10px;padding:8px 10px;color:#374151}
+    .stage{display:none}
+    .stage.active{display:block;animation:fade .18s ease-out}
+    @keyframes fade{from{opacity:.6;transform:translateY(3px)}to{opacity:1;transform:none}}
+    .progress{font-size:14px;color:var(--muted);font-weight:600}
+    .result{border:1px solid var(--border);background:#fff;border-radius:14px;padding:18px;position:relative;overflow:hidden}
+    .badge{display:inline-block;padding:8px 12px;border-radius:999px;font-weight:800;margin-right:8px}
+    .danger{background:#fee2e2;color:#7f1d1d;border:1px solid #fecaca}
+    .warn{background:#fef3c7;color:#7c2d12;border:1px solid #fde68a}
+    .ok{background:#dcfce7;color:#14532d;border:1px solid #bbf7d0}
+    .foot{color:var(--muted);font-size:16px}
+    .tiny{font-size:13px;color:var(--muted)}
+    .sources li{margin:6px 0}
+    .cta-wrap{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+    .highlight{background:#fee2e2;padding:2px 6px;border-radius:6px}
+
+    /* Big "DEPORTED" stamp for deportation outcomes */
+    .stamp{
+      position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) rotate(-12deg);
+      font-size:clamp(44px, 12vw, 120px); font-weight:1000; letter-spacing:6px;
+      color:rgba(220,38,38,.9); border:8px solid rgba(220,38,38,.9);
+      padding:.15em .35em; border-radius:12px; text-transform:uppercase;
+      opacity:0; transition:opacity .18s ease; pointer-events:none; mix-blend-mode:multiply
+    }
+    .result.deported .stamp{opacity:.18}
+  </style>
+</head>
+<body>
+  <header class="center">
+    <h1>Would the Tories deport you?</h1>
+  </header>
+
+  <main>
+    <!-- Stage 0: Intro + scenarios -->
+    <section class="card full stage active" id="stage-0">
+      <div class="center">
+        <h2 style="margin-top:0">Find out in 30 seconds</h2>
+        <div class="cta-wrap">
+          <button class="btn primary" id="start">Get started</button>
+          <button class="btn ghost" id="viewSources">View sources</button>
+        </div>
+      </div>
+      <div class="hr"></div>
+      <div>
+        <div class="muted" style="font-weight:800;margin-bottom:8px">Or try a scenario</div>
+        <div class="grid cols-2">
+          <div class="scenario">
+            <div>
+              <div class="title">Retired on State Pension</div>
+              <div class="note">Typical income well under £38,700; often uses “social protection”.</div>
+            </div>
+            <button class="btn apply" data-scenario="pensioner">Try</button>
+          </div>
+          <div class="scenario">
+            <div>
+              <div class="title">NHS Band 5 nurse</div>
+              <div class="note">Illustrative pay below £38,700 outside London.</div>
+            </div>
+            <button class="btn apply" data-scenario="nurse5">Try</button>
+          </div>
+          <div class="scenario">
+            <div>
+              <div class="title">Primary teacher</div>
+              <div class="note">Starting pay commonly below £38,700.</div>
+            </div>
+            <button class="btn apply" data-scenario="teacher">Try</button>
+          </div>
+          <div class="scenario">
+            <div>
+              <div class="title">Care worker</div>
+              <div class="note">Typical pay far below the bar.</div>
+            </div>
+            <button class="btn apply" data-scenario="care">Try</button>
+          </div>
+          <div class="scenario">
+            <div>
+              <div class="title">New parent (part‑time)</div>
+              <div class="note">Reduced hours + Child Benefit.</div>
+            </div>
+            <button class="btn apply" data-scenario="parent">Try</button>
+          </div>
+          <div class="scenario">
+            <div>
+              <div class="title">Mother on Statutory Maternity Pay (SMP)</div>
+              <div class="note">After 6 weeks it’s around £184/week max (gov.uk), well under £38,700.</div>
+            </div>
+            <button class="btn apply" data-scenario="smp_mother">Try</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage 1: Income -->
+    <section class="card stage" id="stage-1">
+      <div class="progress">Step 1 of 5</div>
+      <h2>Your annual income (HMRC‑reported)</h2>
+      <div class="row">
+        <input type="number" id="income" placeholder="e.g. 32000" min="0" step="500" inputmode="numeric" />
+        <span id="incomeFlag" class="pill tiny">Threshold: £38,700</span>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost" data-nav="back">Back</button>
+        <button class="btn primary" data-nav="next">Next</button>
+      </div>
+    </section>
+
+    <!-- Stage 2: Six months under threshold + life events -->
+    <section class="card stage" id="stage-2">
+      <div class="progress">Step 2 of 5</div>
+      <h2>6+ months in total under £38,700?</h2>
+      <div class="chips" role="group" aria-label="Six months under threshold">
+        <button class="chip" data-under6m="no" aria-pressed="true">No</button>
+        <button class="chip" data-under6m="yes">Yes</button>
+        <button class="chip" data-under6m="unsure">Not sure</button>
+      </div>
+      <div class="card" style="margin-top:12px;background:#fafafa">
+        <div style="font-weight:800;margin-bottom:6px">What caused the dip?</div>
+        <div class="row" style="gap:16px">
+          <label class="tiny"><input type="checkbox" class="event" value="maternity" /> Maternity/paternity leave</label>
+          <label class="tiny"><input type="checkbox" class="event" value="reduced" /> Reduced hours/caring</label>
+          <label class="tiny"><input type="checkbox" class="event" value="illness" /> Illness/disability</label>
+          <label class="tiny"><input type="checkbox" class="event" value="study" /> Study/training</label>
+          <label class="tiny"><input type="checkbox" class="event" value="startup" /> Early self‑employment</label>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost" data-nav="back">Back</button>
+        <button class="btn primary" data-nav="next">Next</button>
+      </div>
+    </section>
+
+    <!-- Stage 3: Social protection -->
+    <section class="card stage" id="stage-3">
+      <div class="progress">Step 3 of 5</div>
+      <h2>Any “social protection” used?</h2>
+      <p class="tiny">Includes housing support, family/children, disability, old age, unemployment (Treasury PESA).</p>
+      <div class="row" style="gap:16px">
+        <label class="tiny"><input type="checkbox" class="sp" value="housing" /> Housing support</label>
+        <label class="tiny"><input type="checkbox" class="sp" value="uc" /> Universal Credit</label>
+        <label class="tiny"><input type="checkbox" class="sp" value="childbenefit" /> Child Benefit</label>
+        <label class="tiny"><input type="checkbox" class="sp" value="counciltax" /> Council Tax support</label>
+        <label class="tiny"><input type="checkbox" class="sp" value="disability" /> Disability benefits</label>
+        <label class="tiny"><input type="checkbox" class="sp" value="other" /> Other</label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost" data-nav="back">Back</button>
+        <button class="btn primary" data-nav="next">Next</button>
+      </div>
+    </section>
+
+    <!-- Stage 4: Criminality -->
+    <section class="card stage" id="stage-4">
+      <div class="progress">Step 4 of 5</div>
+      <h2>“Foreign criminal” under s.32 UKBA 2007?</h2>
+      <div class="chips" role="group" aria-label="Criminality">
+        <button class="chip" data-crim="no" aria-pressed="true">No</button>
+        <button class="chip" data-crim="yes">Yes</button>
+      </div>
+      <p class="tiny">Already deportable under existing law.</p>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost" data-nav="back">Back</button>
+        <button class="btn primary" data-nav="next">See result</button>
+      </div>
+    </section>
+
+    <!-- Stage 5: Result -->
+    <section class="card stage" id="stage-5">
+      <div class="progress">Step 5 of 5</div>
+      <h2>Your result</h2>
+      <div class="result" id="resultBox">
+        <div id="stamp" class="stamp" aria-hidden="true">DEPORTED</div>
+        <div id="badge" class="badge">Result</div>
+        <div id="resultTitle" style="font-size:22px;font-weight:800;margin:6px 0 8px">Answer the questions to see your result</div>
+        <div id="resultBody" class="foot"></div>
+        <div id="miniExplainer" class="tiny" style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px">
+          Who this applies to: all visa holders, and people with ILR. Under this proposal, breaches would void visas or revoke ILR. No discretion. Exemptions: Ukraine schemes, ACRS, ARAP, BNO are exempt from the income/benefits tests only.
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost" data-nav="restart">Start again</button>
+        <button class="btn" data-nav="back">Back</button>
+      </div>
+    </section>
+
+    <!-- Sources -->
+    <section class="card stage" id="stage-sources" style="display:none">
+      <h2>Sources</h2>
+      <ul class="sources foot">
+        <li>Proposed amendment: https://bills.parliament.uk/bills/3929/stages/19540/amendments/10020099</li>
+        <li>UK Borders Act 2007, s.32 “foreign criminal”: https://www.legislation.gov.uk/ukpga/2007/30/section/32</li>
+        <li>HM Treasury Public Expenditure Statistical Analyses (PESA): https://www.gov.uk/government/collections/public-expenditure-statistical-analyses-pesa</li>
+        <li>ONS ASHE 2024 earnings: https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/bulletins/annualsurveyofhoursandearnings/2024</li>
+        <li>NHS pay scales 2025/26:
+          <ul>
+            <li>NHS Employers: https://www.nhsemployers.org/articles/pay-scales-202526</li>
+            <li>NursingNotes (overview): https://nursingnotes.co.uk/agenda-for-change-nhs-pay-bands/</li>
+          </ul>
+        </li>
+        <li>Average UK retirement income: https://www.unbiased.co.uk/discover/pensions-retirement/planning-for-retirement/what-is-the-average-uk-retirement-income</li>
+        <li>Statutory Maternity Pay (rates): https://www.gov.uk/maternity-pay-leave/pay</li>
+      </ul>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="backFromSources">Back</button>
+      </div>
+    </section>
+  </main>
+
+
+  <script>
+    // App state (simplified: no status or exempt-route questions)
+    const state = {
+      income: null,         // annual taxable income
+      under6m: 'no',        // 'yes' | 'no' | 'unsure'
+      lifeEvents: new Set(),// maternity/reduced/illness/study/startup
+      sp: new Set(),        // social protection flags
+      criminal: 'no'        // yes | no
+    };
+    const THRESHOLD = 38700;
+
+    // Elements
+    const stages = [...document.querySelectorAll('.stage')];
+    const stageSources = document.getElementById('stage-sources');
+    const btnStart = document.getElementById('start');
+    const btnViewSources = document.getElementById('viewSources');
+    const btnBackFromSources = document.getElementById('backFromSources');
+
+    const incomeEl = document.getElementById('income');
+    const incomeFlag = document.getElementById('incomeFlag');
+    const chipsUnder6m = document.querySelectorAll('.chip[data-under6m]');
+    const eventEls = document.querySelectorAll('.event');
+    const spEls = document.querySelectorAll('.sp');
+    const chipsCrim = document.querySelectorAll('.chip[data-crim]');
+
+    const resultBox = document.getElementById('resultBox');
+    const badgeEl = document.getElementById('badge');
+    const titleEl = document.getElementById('resultTitle');
+    const bodyEl = document.getElementById('resultBody');
+
+    // Navigation
+    let step = 0; // 0..5
+    document.querySelectorAll('[data-nav]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const nav = btn.getAttribute('data-nav');
+        if (nav==='next') next();
+        else if (nav==='back') back();
+        else if (nav==='restart') restart();
+      });
+    });
+
+    btnStart.addEventListener('click', ()=>goTo(1));
+    btnViewSources.addEventListener('click', ()=>{
+      stages.forEach(s=>s.style.display='none');
+      stageSources.style.display='block';
+      stageSources.scrollIntoView({behavior:'smooth'});
+    });
+    btnBackFromSources.addEventListener('click', ()=>{
+      stageSources.style.display='none';
+      goTo(0);
+    });
+
+    function goTo(i){
+      stages.forEach(s=>s.classList.remove('active'));
+      const target = document.getElementById('stage-'+i);
+      if (target){ target.classList.add('active'); step = i; target.scrollIntoView({behavior:'smooth',block:'start'}); }
+    }
+    function next(){
+      if (step===5){ return; }
+      goTo(step+1);
+      if (step===5){ compute(); }
+    }
+    function back(){
+      if (step===0){ return; }
+      goTo(step-1);
+    }
+    function restart(){
+      state.income = null;
+      state.under6m = 'no';
+      state.lifeEvents = new Set();
+      state.sp = new Set();
+      state.criminal = 'no';
+      incomeEl.value = '';
+      updateIncomeFlag();
+      setPressed(chipsUnder6m, b=>b.dataset.under6m==='no');
+      setPressed(chipsCrim, b=>b.dataset.crim==='no');
+      eventEls.forEach(e=>e.checked=false);
+      spEls.forEach(e=>e.checked=false);
+      goTo(0);
+    }
+
+    // Helpers
+    function setPressed(nodeList, predicate){
+      nodeList.forEach(b=>b.setAttribute('aria-pressed', predicate(b)?'true':'false'));
+    }
+    function updateIncomeFlag(){
+      const v = Number(incomeEl.value);
+      if (!incomeEl.value){
+        incomeFlag.textContent = 'Threshold: £' + THRESHOLD.toLocaleString();
+        incomeFlag.style.background = '';
+        incomeFlag.style.borderColor = 'var(--chip-border)';
+        return;
+      }
+      const below = v < THRESHOLD;
+      incomeFlag.textContent = (below ? 'Below' : 'At/above') + ' £' + THRESHOLD.toLocaleString();
+      incomeFlag.style.background = below ? '#fee2e2' : '#dcfce7';
+      incomeFlag.style.borderColor = below ? '#fecaca' : '#bbf7d0';
+    }
+
+    // Inputs wiring
+    incomeEl.addEventListener('input', ()=>{
+      const v = Number(incomeEl.value);
+      state.income = isFinite(v) ? v : null;
+      updateIncomeFlag();
+    });
+
+    chipsUnder6m.forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        setPressed(chipsUnder6m, b=>b===btn);
+        state.under6m = btn.dataset.under6m; // yes | no | unsure
+      });
+    });
+
+    eventEls.forEach(cb=>{
+      cb.addEventListener('change', ()=>{
+        if (cb.checked) state.lifeEvents.add(cb.value);
+        else state.lifeEvents.delete(cb.value);
+      });
+    });
+
+    spEls.forEach(cb=>{
+      cb.addEventListener('change', ()=>{
+        if (cb.checked) state.sp.add(cb.value);
+        else state.sp.delete(cb.value);
+      });
+    });
+
+    chipsCrim.forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        setPressed(chipsCrim, b=>b===btn);
+        state.criminal = btn.dataset.crim;
+      });
+    });
+
+    // Scenarios
+    document.querySelectorAll('.apply').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const s = btn.dataset.scenario;
+        restart();
+        // Fill in illustrative values
+        switch(s){
+          case 'pensioner':
+            state.income = 12000; incomeEl.value = 12000;
+            state.under6m = 'yes'; setPressed(chipsUnder6m, b=>b.dataset.under6m==='yes');
+            state.sp.add('other');
+            break;
+          case 'nurse5':
+            state.income = 33000; incomeEl.value = 33000;
+            state.under6m = 'yes'; setPressed(chipsUnder6m, b=>b.dataset.under6m==='yes');
+            break;
+          case 'teacher':
+            state.income = 32000; incomeEl.value = 32000;
+            state.under6m = 'yes'; setPressed(chipsUnder6m, b=>b.dataset.under6m==='yes');
+            break;
+          case 'care':
+            state.income = 23000; incomeEl.value = 23000;
+            state.under6m = 'yes'; setPressed(chipsUnder6m, b=>b.dataset.under6m==='yes');
+            break;
+          case 'parent':
+            state.income = 18000; incomeEl.value = 18000;
+            state.under6m = 'yes'; setPressed(chipsUnder6m, b=>b.dataset.under6m==='yes');
+            state.lifeEvents.add('maternity');
+            state.sp.add('childbenefit');
+            break;
+          case 'smp_mother':
+            // Statutory Maternity Pay: first 6 weeks ~90% AWE, then ~£184/week (taxable).
+            state.income = 9600; incomeEl.value = 9600; // ~£184/week x 52
+            state.under6m = 'yes'; setPressed(chipsUnder6m, b=>b.dataset.under6m==='yes');
+            state.lifeEvents.add('maternity');
+            state.sp.add('childbenefit');
+            break;
+        }
+        eventEls.forEach(cb=>cb.checked = state.lifeEvents.has(cb.value));
+        spEls.forEach(cb=>cb.checked = state.sp.has(cb.value));
+        updateIncomeFlag();
+        goTo(5);
+        compute();
+      });
+    });
+
+    // Outcome computation
+    function compute(){
+      const usedSP = state.sp.size > 0;
+      const belowNow = (typeof state.income === 'number') ? state.income < THRESHOLD : null;
+      const below6m = state.under6m === 'yes' || (state.under6m === 'unsure' && (belowNow===true || state.lifeEvents.size>0));
+      const criminal = state.criminal === 'yes';
+
+      let badgeClass = ''; let badgeText = 'Result';
+      let title = 'Complete the steps to see your result.'; let body = '';
+      let isDeported = false;
+
+      // Criminality (existing law)
+      if (criminal){
+        badgeClass = 'danger'; badgeText = 'DEPORTED';
+        title = 'The Tories WOULD deport you (existing law).';
+        body = 'This outcome happens under s.32 UK Borders Act 2007.';
+        isDeported = true;
+        return render(badgeClass, badgeText, title, body, isDeported);
+      }
+
+      // Proposal effects
+      const breachIncome = below6m;
+      const breachSP = usedSP;
+
+      if (breachIncome || breachSP){
+        badgeClass = 'danger'; badgeText = 'DEPORTED';
+        title = 'The Tories WOULD deport you.';
+        const reasons = [];
+        if (breachSP) reasons.push('used “social protection”');
+        if (breachIncome) reasons.push('6+ months under £38,700');
+        body = 'Reason(s): ' + reasons.join(' and ') + '.';
+        isDeported = true;
+      } else {
+        badgeClass = 'warn'; badgeText = 'At risk';
+        title = 'One bad year could trigger removal.';
+        body = '6+ months under £38,700 or any “social protection” use = removal route.';
+      }
+
+      render(badgeClass, badgeText, title, body, isDeported);
+    }
+
+    function render(badgeClass, badgeText, title, body, isDeported=false){
+      resultBox.classList.toggle('deported', !!isDeported);
+      badgeEl.className = 'badge ' + (badgeClass || '');
+      badgeEl.textContent = badgeText;
+      titleEl.textContent = title;
+      bodyEl.textContent = '';
+      if (body){
+        const p = document.createElement('p');
+        p.className = 'foot';
+        p.textContent = body;
+        bodyEl.appendChild(p);
+        addContextBlock();
+      }
+      resultBox.scrollIntoView({behavior:'smooth',block:'start'});
+    }
+
+    function addContextBlock(){
+      const box = document.createElement('div');
+      box.className = 'pill tiny';
+      box.style.marginTop = '8px';
+      box.innerHTML = `
+        ONS median full‑time pay sits below £38,700; many NHS roles start under this. Retirees and part‑time parents often use support counted as “social protection”. See sources.`;
+      bodyEl.appendChild(box);
+    }
+
+    // Initial UI defaults
+    updateIncomeFlag();
+  </script>
+</body>
+</html>
